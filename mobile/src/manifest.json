@@ -1,0 +1,19 @@
+{
+    "name" : "城建 UI 移动端",
+    "appid" : "__UNI__A1B8096",
+    "versionName" : "0.1.0",
+    "versionCode" : "100",
+    "vueVersion" : "3",
+    "app-plus" : {
+        "usingComponents" : true
+    },
+    "h5" : {
+        "title" : "城建 UI 移动端"
+    },
+    "mp-weixin" : {
+        "appid" : "wxf8b3b227346ad3f4"
+    },
+    "uniStatistics" : {
+        "enable" : false
+    }
+}

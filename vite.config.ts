@@ -14,7 +14,13 @@ export default defineConfig({
     vueDevTools(),
     chatDemo,
   ],
+  server: {
+    watch: {
+      ignored: [fileURLToPath(new URL('./mobile', import.meta.url))],
+    },
+  },
   optimizeDeps: {
+    entries: ['index.html'],
     // Compile Vue TSX during dependency pre-bundling, including the chat package.
     rolldownOptions: {
       plugins: [vueJsx()],
