@@ -37,7 +37,7 @@ export function openDestination(from: Destination, to: Destination) {
     return
   }
 
-  const url = to === 'projects' ? '/pages/projects/index' : '/pages/components/detail?id=' + to
+  const url = to === 'projects' ? '/pages/projects/index' : `/pages/components/${to}`
   if (isTab(from)) uni.navigateTo({ url })
   else uni.redirectTo({ url })
 }

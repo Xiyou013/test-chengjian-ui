@@ -2,7 +2,9 @@
 export default { name: 'App' }
 </script>
 
-<style>
+<style lang="scss">
+@use '@chengjian/foundation-uniapp/theme';
+
 page {
   background-color: #f5f7fa;
   color: #182536;
