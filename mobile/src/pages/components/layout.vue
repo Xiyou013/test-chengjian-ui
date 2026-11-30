@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import MobileShell from '../../components/MobileShell.vue'
 import { onMounted, ref } from 'vue';
-import { CButton, CLoading, CDivider, CFab, CIcon, CCol, CRow, CLink, CParagraph, CText } from '@chengjian/foundation-uniapp';
-import type { CFabProps, CParagraphProps, CTextProps  } from '@chengjian/foundation-uniapp';
+import {
+  CButton, CLoading, CDivider, CFab, CIcon, CCol, CRow, CLink, CParagraph, CText
+  , ExcelIcon, WordIcon, PdfIcon, PptIcon, ZipIcon, Mp4Icon, Mp3Icon, ImageIcon, MarkdownIcon
+  ,
+} from '@chengjian/foundation-uniapp';
+import type { CFabProps, CParagraphProps, CTextProps, FileIconProps } from '@chengjian/foundation-uniapp';
 
 const skylineRender = ref<boolean>(true);
 
@@ -42,6 +46,25 @@ const ellipsisCustomSuffix: NonNullable<CParagraphProps['ellipsis']> = {
 
 const copyableCustomSuffix: NonNullable<CTextProps['copyable']> = {
   suffix: true,
+};
+
+const iconProps: FileIconProps = {
+  size: '48rpx',
+  customStyle: 'display: block; flex: none; width: 48rpx; height: 48rpx;',
+};
+const files = {
+  excel: 'excel-file.xlsx',
+  word: 'word-file.docx',
+  pdf: 'pdf-file.pdf',
+  ppt: 'ppt-file.pptx',
+  zip: 'zip-file.zip',
+  video: 'video-file.mp4',
+  audio: 'audio-file.mp3',
+  image: 'image-file.png',
+  markdown: 'markdown-file.md',
+} as const;
+const onIconTap_icon = (name: string): void => {
+  uni.showToast({ title: name, icon: 'none', duration: 1000 });
 };
 </script>
 
@@ -123,7 +146,44 @@ const copyableCustomSuffix: NonNullable<CTextProps['copyable']> = {
       </view>
     </view>
     <view class="pilot">
-
+      <view class="icon-demo__list icon-demo__list--files">
+        <view class="icon-demo__card">
+          <ExcelIcon v-bind="iconProps" :data-name="files.excel" @click="onIconTap_icon(files.excel)" />
+          <view class="icon-demo__card-name">{{ files.excel }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <WordIcon v-bind="iconProps" :data-name="files.word" @click="onIconTap_icon(files.word)" />
+          <view class="icon-demo__card-name">{{ files.word }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <PdfIcon v-bind="iconProps" :data-name="files.pdf" @click="onIconTap_icon(files.pdf)" />
+          <view class="icon-demo__card-name">{{ files.pdf }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <PptIcon v-bind="iconProps" :data-name="files.ppt" @click="onIconTap_icon(files.ppt)" />
+          <view class="icon-demo__card-name">{{ files.ppt }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <ZipIcon v-bind="iconProps" :data-name="files.zip" @click="onIconTap_icon(files.zip)" />
+          <view class="icon-demo__card-name">{{ files.zip }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <Mp4Icon v-bind="iconProps" :data-name="files.video" @click="onIconTap_icon(files.video)" />
+          <view class="icon-demo__card-name">{{ files.video }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <Mp3Icon v-bind="iconProps" :data-name="files.audio" @click="onIconTap_icon(files.audio)" />
+          <view class="icon-demo__card-name">{{ files.audio }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <ImageIcon v-bind="iconProps" :data-name="files.image" @click="onIconTap_icon(files.image)" />
+          <view class="icon-demo__card-name">{{ files.image }}</view>
+        </view>
+        <view class="icon-demo__card">
+          <MarkdownIcon v-bind="iconProps" :data-name="files.markdown" @click="onIconTap_icon(files.markdown)" />
+          <view class="icon-demo__card-name">{{ files.markdown }}</view>
+        </view>
+      </view>
     </view>
     <view class="pilot">
       <view>
@@ -198,6 +258,7 @@ const copyableCustomSuffix: NonNullable<CTextProps['copyable']> = {
 @import '@chengjian/foundation-uniapp/examples/icon/gallery.css';
 @import '@chengjian/foundation-uniapp/examples/typography/paragraph.less';
 @import '@chengjian/foundation-uniapp/examples/typography/paragraph.less';
+@import '@chengjian/foundation-uniapp/examples/icon/gallery.css';
 
 .pilot {
   padding: 24px;
