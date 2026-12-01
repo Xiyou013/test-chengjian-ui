@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import MobileShell from '../../components/MobileShell.vue'
-import { onMounted, ref } from 'vue';
+import { onPageScroll } from '@dcloudio/uni-app';
+import { nextTick, onMounted, ref, getCurrentInstance, onBeforeUnmount, inject } from 'vue';
 import {
   CButton, CLoading, CDivider, CFab, CIcon, CCol, CRow, CLink, CParagraph, CText
   , ExcelIcon, WordIcon, PdfIcon, PptIcon, ZipIcon, Mp4Icon, Mp3Icon, ImageIcon, MarkdownIcon
-  ,
+  , CExamplePanel, CExampleHeader, CBackTop, CDrawer, uniappExampleRoutesKey, CNavbar, canUseVirtualHost
+  , CSteps, CStepItem, CTabBar, CTabBarItem, CTabs, CTabPanel
 } from '@chengjian/foundation-uniapp';
-import type { CFabProps, CParagraphProps, CTextProps, FileIconProps } from '@chengjian/foundation-uniapp';
+import type {
+  CFabProps, CParagraphProps, CTextProps, FileIconProps, SkeletonRowColObj, CSkeletonProps
+  , CDrawerProps, CIndexesProps, CStepsProps
+} from '@chengjian/foundation-uniapp';
 
 const skylineRender = ref<boolean>(true);
 
@@ -66,11 +71,121 @@ const files = {
 const onIconTap_icon = (name: string): void => {
   uni.showToast({ title: name, icon: 'none', duration: 1000 });
 };
+
+type BackTopTheme = 'round' | 'half-round-dark';
+const backTopTheme = ref<BackTopTheme>('round');
+const scrollTop = ref(0);
+const scrollAnchor = ref('');
+const scrollTarget = ref(0);
+const roundedRow: SkeletonRowColObj & { borderRadius: string } = { size: '327rpx', borderRadius: '24rpx' };
+const rowCol: NonNullable<CSkeletonProps['rowCol']> = [roundedRow, 1, { width: '61%' }];
+
+async function returnToTop() {
+  // 手动下滑后，再次点击同一个锚点也能触发滚动。
+  scrollAnchor.value = '';
+  await nextTick();
+  scrollAnchor.value = 'layout-top';
+}
+
+async function previewBackTop(theme: BackTopTheme) {
+  backTopTheme.value = theme;
+  scrollAnchor.value = '';
+  scrollTarget.value = scrollTop.value;
+  await nextTick();
+
+  // 小程序的 scroll-view 无法直接定位页面插槽里的锚点，用同一插槽内的坐标计算偏移。
+  const query = uni.createSelectorQuery();
+  query.select('#layout-start').boundingClientRect();
+  query.select('#backtop-preview').boundingClientRect();
+  query.exec(([start, preview]) => {
+    if (start && preview) scrollTarget.value = preview.top - start.top;
+  });
+}
+
+const placement: NonNullable<CDrawerProps['placement']> = 'left';
+const sidebar = ref<NonNullable<CDrawerProps['items']>>([]);
+const baseSidebar: NonNullable<CDrawerProps['items']> = [
+  {
+    title: '菜单一',
+    icon: 'app',
+  },
+  {
+    title: '菜单二',
+    icon: 'album'
+  },
+  {
+    title: '菜单三',
+  },
+  {
+    title: '菜单四',
+  },
+  {
+    title: '菜单五',
+  },
+  {
+    title: '菜单六',
+  },
+  {
+    title: '菜单七',
+  },
+  {
+    title: '菜单八',
+  },
+];
+const visible = ref<boolean>(false);
+const gCustomNavbarHeight: number = 0;
+let isMPAlipay: boolean = false;
+// #ifdef MP-ALIPAY
+isMPAlipay = true;
+// #endif
+const openDrawerBase = (): void => {
+  visible.value = true;
+  sidebar.value = baseSidebar;
+};
+const itemClick: NonNullable<CDrawerProps['onItemClick']> = (event) => console.log(event);
+const overlayClick: NonNullable<CDrawerProps['onOverlayClick']> = (event) => console.log(event);
+
+const routes = inject(uniappExampleRoutesKey, {});
+const toBase = (): void => {
+  uni.navigateTo({ url: routes.indexes?.base ?? '/pages/components/indexes' });
+};
+
+defineOptions({ options: { styleIsolation: 'shared' } });
+
+const props = defineProps<{ homeUrl?: string }>();
+const routes_navbar = inject(uniappExampleRoutesKey, {});
+const onBack = (): void => { uni.navigateBack(); };
+const onGoHome = (): void => {
+  const firstPage = getCurrentPages()[0];
+  const firstRoute = firstPage?.route;
+  const url = props.homeUrl ?? routes_navbar.home ?? (firstRoute ? '/' + firstRoute.replace(/^\//, '') : '');
+  if (url) uni.reLaunch({ url });
+};
+const getIconRealClass = (name: string): string => 'custom-capsule__icon ' + name;
+const getIconTClass = (name: string): string => canUseVirtualHost() ? getIconRealClass(name) : '';
+const getIconClass = (name: string): string => !canUseVirtualHost() ? getIconRealClass(name) : '';
+
+const toNavigation = (): void => {
+  uni.navigateTo({ url: routes.indexes?.base ?? '/pages/components/sidebar' });
+};
+
+const first = ref<number>(1);
+const second = ref<number>(1);
+const third = ref<number>(1);
+const getText = (value: number, current: number): string => {
+  if (value > current) return '已完成';
+  if (value === current) return '当前步骤';
+  return '未完成';
+};
+const onFirstChange: NonNullable<CStepsProps['onChange']> = (event) => { first.value = Number(event.current); };
+const onSecondChange: NonNullable<CStepsProps['onChange']> = (event) => { second.value = Number(event.current); };
+const onThirdChange: NonNullable<CStepsProps['onChange']> = (event) => { third.value = Number(event.current); };
 </script>
 
 <template>
-  <MobileShell current="layout">
-    <view class="pilot">
+  <MobileShell current="layout" :scroll-anchor="scrollAnchor" :scroll-target="scrollTarget"
+    @content-scroll="scrollTop = $event">
+    <view id="layout-start" class="pilot">
       <view class="button-example">
         <c-button size="large" icon="app" custom-style="margin-right: 16px;"> 填充按钮 </c-button>
         <c-button size="extra-small" variant="outline" custom-style="margin-right: 16px;"> 描边按钮28 </c-button>
@@ -188,18 +303,18 @@ const onIconTap_icon = (name: string): void => {
     <view class="pilot">
       <view>
         <c-row>
-          <c-col span="8" t-class="dark"> col-8 </c-col>
-          <c-col span="8" t-class="light"> col-8 </c-col>
-          <c-col span="8" t-class="dark"> col-8 </c-col>
+          <c-col span="8"><view class="grid-cell">col-8</view></c-col>
+          <c-col span="8"><view class="grid-cell grid-cell--light">col-8</view></c-col>
+          <c-col span="8"><view class="grid-cell">col-8</view></c-col>
         </c-row>
 
         <c-row>
-          <c-col span="4" t-class="dark"> col-4 </c-col>
-          <c-col span="16" offset="4" t-class="light"> col-16 col-offset-4 </c-col>
+          <c-col span="4"><view class="grid-cell">col-4</view></c-col>
+          <c-col span="16" offset="4"><view class="grid-cell grid-cell--light">col-16 col-offset-4</view></c-col>
         </c-row>
 
         <c-row>
-          <c-col offset="12" span="12" t-class="dark"> col-12 col-offset-12 </c-col>
+          <c-col offset="12" span="12"><view class="grid-cell">col-12 col-offset-12</view></c-col>
         </c-row>
       </view>
     </view>
@@ -249,6 +364,128 @@ const onIconTap_icon = (name: string): void => {
       </view>
     </view>
     <view class="pilot">
+      <view class="demo">
+        <c-example-header title="BackTop 返回顶部" desc="用于当页面过长往下滑动时，帮助用户快速回到页面顶部。" notice="渲染框架支持情况：Skyline、WebView" />
+        <c-example-panel title="组件类型" desc="圆形返回顶部" padding>
+          <c-button theme="primary" size="large" block variant="outline" data-source="round"
+            @click="previewBackTop('round')">
+            圆形返回顶部
+          </c-button>
+        </c-example-panel>
+        <c-example-panel desc="半圆形返回顶部" padding>
+          <c-button theme="primary" size="large" block variant="outline" data-source="half-round"
+            @click="previewBackTop('half-round-dark')">
+            半圆形返回顶部
+          </c-button>
+        </c-example-panel>
+        <view id="backtop-preview" />
+        <!-- <c-example-panel padding>
+          <view class="container-flex">
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+            <c-skeleton :row-col="rowCol" t-class="skeleton-item" loading />
+          </view>
+        </c-example-panel> -->
+
+        <c-back-top :theme="backTopTheme" :text="backTopTheme === 'round' ? '顶部' : '返回顶部'" :scroll-top="scrollTop"
+          custom-style="bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 2;" @to-top="returnToTop" />
+      </view>
+    </view>
+    <view class="pilot">
+      <c-button variant="outline" block size="large" theme="primary" @click="openDrawerBase"> 带底部插槽 </c-button>
+
+      <c-drawer :visible="visible" :placement="placement" title="标题" :items="sidebar" :using-custom-navbar="!isMPAlipay"
+        :custom-navbar-height="gCustomNavbarHeight" @update:visible="(e) => (visible = e)" @overlay-click="overlayClick"
+        @item-click="itemClick">
+        <template #footer>
+          <view class="button-host">
+            <c-button size="large" block variant="outline"> 操作 </c-button>
+          </view>
+        </template>
+      </c-drawer>
+    </view>
+    <view class="pilot">
+      <c-example-panel title="01 组件类型" desc="基础索引类型" padding>
+        <c-button variant="outline" theme="primary" size="large" block @click="toBase"> 基础用法 </c-button>
+      </c-example-panel>
+    </view>
+    <view class="pilot">
+      <c-navbar title="标题文字" :fixed="false">
+        <template #capsule>
+          <view class="custom-capsule">
+            <c-icon size="40rpx" aria-role="button" aria-label="返回" name="chevron-left" :t-class="getIconTClass('back')"
+              :class="'' + getIconClass('back')" @click="onBack" />
+            <c-icon size="40rpx" aria-role="button" aria-label="首页" name="home" :t-class="getIconTClass('home')"
+              :class="'' + getIconClass('home')" @click="onGoHome" />
+          </view>
+        </template>
+      </c-navbar>
+    </view>
+    <view class="pilot">
+      <c-example-panel desc="带图标侧边导航" padding>
+        <c-button variant="outline" theme="primary" size="large" block data-target="with-icon" @click="toNavigation()">
+          带图标侧边导航
+        </c-button>
+      </c-example-panel>
+    </view>
+    <view class="pilot">
+      <view class="demo-desc"> 水平带序号步骤条 </view>
+
+      <view class="block">
+        <c-steps :current="first" @change="onFirstChange">
+          <c-step-item v-for="index in 4" :key="index - 1" :title="getText(first, index - 1)" content="辅助信息" />
+        </c-steps>
+      </view>
+
+      <view class="demo-desc"> 水平带图标步骤条 </view>
+
+      <view class="block">
+        <c-steps :current="second" @change="onSecondChange">
+          <c-step-item v-for="index in 4" :key="index - 1" :title="getText(second, index - 1)" content="辅助信息"
+            icon="cart" />
+        </c-steps>
+      </view>
+
+      <view class="demo-desc"> 水平简略步骤条 </view>
+
+      <view class="block">
+        <c-steps theme="dot" :current="third" @change="onThirdChange">
+          <c-step-item v-for="index in 4" :key="index - 1" :title="getText(third, index - 1)" content="辅助信息" />
+        </c-steps>
+      </view>
+    </view>
+    <view class="pilot">
+      <!-- 文本 + 图标 + 徽标 -->
+      <view class="wrapper">
+        <c-tab-bar t-class="t-tab-bar" default-value="label1" :split="false" :fixed="false">
+          <c-tab-bar-item :badge-props="{ count: 16 }" aria-label="首页，有16条消息" value="label1" icon="home">
+            首页
+          </c-tab-bar-item>
+          <c-tab-bar-item :badge-props="{ dot: true }" aria-label="应用，有新的消息" value="label2" icon="app">
+            应用
+          </c-tab-bar-item>
+          <c-tab-bar-item :badge-props="{ count: 'New' }" aria-label="聊天，New" value="label3" icon="chat">
+            聊天
+          </c-tab-bar-item>
+          <c-tab-bar-item :badge-props="{ count: '···' }" aria-label="我的，有很多消息" value="label4" icon="user">
+            我的
+          </c-tab-bar-item>
+        </c-tab-bar>
+      </view>
+    </view>
+    <view class="pilot">
+      <c-tabs :default-value="0">
+        <c-tab-panel label="选项" value="0" :badge-props="{ dot: true, offset: [0, 1] }" />
+        <c-tab-panel label="选项" value="1" :badge-props="{ count: 8, offset: [0, 1] }" />
+        <c-tab-panel label="选项" value="2" icon="app" />
+      </c-tabs>
+    </view>
+    <view class="pilot">
 
     </view>
   </MobileShell>
@@ -259,6 +496,8 @@ const onIconTap_icon = (name: string): void => {
 @import '@chengjian/foundation-uniapp/examples/typography/paragraph.less';
 @import '@chengjian/foundation-uniapp/examples/typography/paragraph.less';
 @import '@chengjian/foundation-uniapp/examples/icon/gallery.css';
+@import '@chengjian/foundation-uniapp/examples/style.css';
+@import '@chengjian/foundation-uniapp/examples/back-top/back-top.less';
 
 .pilot {
   padding: 24px;
@@ -288,22 +527,17 @@ const onIconTap_icon = (name: string): void => {
   padding-left: 32rpx;
 }
 
-.dark {
+.grid-cell {
   background-color: #0052d9;
-}
-
-.light {
-  background-color: #366ef4;
-}
-
-.dark,
-.light {
-  background-clip: content-box;
   color: #fff;
   font-size: 28rpx;
   line-height: 96rpx;
   margin-bottom: 32rpx;
   text-align: center;
+}
+
+.grid-cell--light {
+  background-color: #366ef4;
 }
 
 .link-example {
@@ -315,6 +549,40 @@ const onIconTap_icon = (name: string): void => {
 }
 
 .link-example:not(:last-child) {
+  margin-bottom: 32rpx;
+}
+
+.custom-capsule {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+:deep(.custom-capsule__icon) {
+  flex: 1;
+  position: relative;
+}
+
+:deep(.custom-capsule__icon.home:before) {
+  content: '';
+  display: block;
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 18px;
+  background: #e7e7e7;
+}
+
+.block {
+  background-color: #fff;
+  padding: 32rpx 0;
+  margin: 32rpx 0 48rpx;
+}
+
+.wrapper:not(:last-child) {
   margin-bottom: 32rpx;
 }
 </style>

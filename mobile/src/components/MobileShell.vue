@@ -3,7 +3,12 @@ import { getCurrentInstance, onMounted, onUnmounted, ref } from 'vue'
 import { onBackPress, onHide, onTabItemTap } from '@dcloudio/uni-app'
 import { activeTabPath, isTab, openDestination, sections, tabs, type Destination } from '../navigation'
 
-const props = defineProps<{ current: Destination }>()
+const props = defineProps<{
+  current: Destination
+  scrollAnchor?: string
+  scrollTarget?: number
+}>()
+const emit = defineEmits<{ 'content-scroll': [top: number] }>()
 const drawerOpen = ref(false)
 const groupOpen = ref(true)
 const headerStyle = ref<Record<string, string>>({})
@@ -69,8 +74,10 @@ function goToTab(path: string) {
     </view>
 
     <view class="middle">
-      <scroll-view class="page-scroll" :scroll-y="!drawerOpen" :aria-hidden="drawerOpen">
-        <view class="page-content"><slot :covered="drawerOpen" /></view>
+      <scroll-view class="page-scroll" :scroll-y="!drawerOpen" :aria-hidden="drawerOpen"
+        :scroll-into-view="scrollAnchor" :scroll-top="scrollTarget" scroll-with-animation
+        @scroll="emit('content-scroll', $event.detail.scrollTop)">
+        <view :id="current + '-top'" class="page-content"><slot :covered="drawerOpen" /></view>
       </scroll-view>
       <view v-if="drawerOpen" class="drawer-layer">
         <scroll-view scroll-y class="drawer" aria-label="侧边导航">
@@ -153,7 +160,7 @@ function goToTab(path: string) {
 .middle { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .page-scroll { height: 100%; }
 .page-content { box-sizing: border-box; max-width: 720px; margin: 0 auto; padding: 24px 16px 32px; }
-.drawer-layer { position: absolute; inset: 0; display: flex; }
+.drawer-layer { position: absolute; inset: 0; z-index: 3; display: flex; }
 .backdrop { flex: 1; background: rgba(25, 32, 43, .28); }
 .drawer {
   position: relative; flex: none; box-sizing: border-box; width: 59%; min-width: 208px; max-width: 300px;
