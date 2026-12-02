@@ -835,8 +835,6 @@ function handleDrop({ files }: { files: CUploadFile[] }) {
   justify-content: space-between;
 }
 
-.form {}
-
 :deep(.upload) {
   width: 100%;
 }
