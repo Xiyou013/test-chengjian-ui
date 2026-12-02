@@ -348,9 +348,6 @@ function onPickerCancel() {
 }
 
 // radio单选框
-const virtualHost = canUseVirtualHost();
-const cardIconClass = virtualHost ? '' : 'card__icon';
-const cardIconTClass = virtualHost ? 'card__icon' : '';
 const value_radio = ref<RadioValue>(0);
 const onChange_radio: NonNullable<CRadioGroupProps['onChange']> = (event) => {
   value_radio.value = event.value;
@@ -624,7 +621,9 @@ function handleDrop({ files }: { files: CUploadFile[] }) {
       </view>
       <c-radio-group :value="value_radio" allow-uncheck @change="onChange_radio">
         <view v-for="(_, index) in 3" :key="index" :class="'card ' + (value_radio == index ? 'card--active' : '')">
-          <c-icon v-if="value_radio == index" name="check" :t-class="cardIconTClass" :class="cardIconClass" />
+          <view v-if="value_radio == index" class="card__icon" aria-hidden="true">
+            <c-icon name="check" size="16px" color="#fff" />
+          </view>
 
           <c-radio :value="index" label="单选" content="描述信息描述信息描述信息描述信息描述信息" icon="none" borderless />
         </view>
@@ -743,7 +742,7 @@ function handleDrop({ files }: { files: CUploadFile[] }) {
           <c-input :value="formData.address.city" :disabled="switchValue" borderless align="right" placeholder="请选择籍贯"
             readonly style="flex: 1" @click="showCascader_form" />
 
-          <c-cascader v-model:visible="visibleCascader" value="120119" title="选择地址" :options="options"
+          <c-cascader v-model:visible="visibleCascader" value="120119" title="选择地址" :options="options" custom-style="text-align: left"
             @change="onChangeCascader" />
         </c-form-item>
 
@@ -887,6 +886,7 @@ function handleDrop({ files }: { files: CUploadFile[] }) {
 }
 
 .card--active::after {
+  pointer-events: none;
   content: '';
   display: block;
   position: absolute;
@@ -899,12 +899,12 @@ function handleDrop({ files }: { files: CUploadFile[] }) {
 }
 
 .card__icon {
-  color: var(--td-bg-color-container, #fff);
+  display: flex;
+  pointer-events: none;
   position: absolute;
   left: 1.5px;
   top: 1.5px;
   z-index: 1;
-  font-size: 16px;
 }
 
 // rate单选框

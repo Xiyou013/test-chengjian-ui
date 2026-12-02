@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import MobileShell from '../../components/MobileShell.vue'
-import { ref, onMounted, computed, inject, nextTick, getCurrentInstance, shallowRef } from 'vue';
-import { onShow } from '@dcloudio/uni-app';
+import { ref, onMounted, computed, inject, nextTick, getCurrentInstance } from 'vue';
+import { onReady, onResize, onShow } from '@dcloudio/uni-app';
 import wordmarkUrl from '@chengjian/foundation-uniapp/examples/assets/autocomplete-wordmark.png';
 import imageSrc from '@chengjian/foundation-uniapp/examples/assets/city-illustration.png';
 import icon from '@chengjian/foundation-uniapp/examples/assets/cascader-mark.png';
@@ -12,7 +12,7 @@ import demoImageUrl from '@chengjian/foundation-uniapp/examples/assets/demo-alt.
 import {
   CAvatar, CBadge, CButton, CIcon, CCell, CCollapse, CCollapsePanel, CCountDown, CEmpty
   , CFooter, uniappExampleRoutesKey, CImage, CLoading, CGrid, CGridItem, ActionSheetPlugin
-  , CActionSheet, CImageViewer, CProgress, CQrcode, CResult, CSegmented, CSkeleton, CSticky
+  , CActionSheet, CImageViewer, CProgress, CQrcode, CResult, CSegmented, CSkeleton, CSticky, handlePageScroll
   , CSwiper, CTable, CTag, CCheckTag, CWatermark
 } from '@chengjian/foundation-uniapp';
 import type {
@@ -36,7 +36,6 @@ onMounted(() => {
   const pages = getCurrentPages();
   const page = pages[pages.length - 1];
   skylineRender.value = Boolean(page && 'renderer' in page && page.renderer === 'skyline');
-  container.value = () => uni.createSelectorQuery().in(instance?.proxy).select('.sticky_view');
 });
 
 // collapse折叠面板
@@ -190,7 +189,8 @@ const rowColsContent: NonNullable<CSkeletonProps['rowCol']> = [
 ];
 const rowCol: NonNullable<CSkeletonProps['rowCol']> = [
   {
-    size: '327rpx',
+    width: '100%',
+    height: '300rpx',
     borderRadius: '24rpx',
   },
   1,
@@ -200,7 +200,29 @@ const rowCol: NonNullable<CSkeletonProps['rowCol']> = [
 ];
 
 // sticky吸顶
-const container = shallowRef<CStickyProps['container']>();
+const shell = ref<InstanceType<typeof MobileShell>>();
+const contentTop = ref(0);
+const stickyTop = computed(() => Math.max(contentTop.value, props.navbarHeight));
+const offsetContainer: NonNullable<CStickyProps['container']> = () =>
+  uni.createSelectorQuery().in(instance?.proxy).select('.sticky_view');
+const buttonContainer: NonNullable<CStickyProps['container']> = () =>
+  uni.createSelectorQuery().in(instance?.proxy).select('.sticky-container');
+
+function measureContentTop() {
+  if (!shell.value) return;
+  uni.createSelectorQuery().in(shell.value).select('.page-scroll').boundingClientRect((rect) => {
+    if (rect && !Array.isArray(rect)) contentTop.value = rect.top ?? 0;
+  }).exec();
+}
+onReady(measureContentTop);
+onResize(() => nextTick(measureContentTop));
+
+function onContentScroll(scrollTop: number) {
+  // H5 组件自行监听滚动元素，小程序需要接收 scroll-view 的滚动事件。
+  // #ifndef H5
+  handlePageScroll({ scrollTop });
+  // #endif
+}
 
 // swiper轮播图
 const swiperList = [
@@ -281,7 +303,7 @@ const watermark: NonNullable<CWatermarkProps['watermarkContent']> = [
 </script>
 
 <template>
-  <MobileShell current="data">
+  <MobileShell ref="shell" current="data" @content-scroll="onContentScroll">
     <view class="pilot">
       <c-avatar t-class="avatar-example" :image="image"
         :image-props="{ mode: 'aspectFit', style: 'background-color: #fff' }"
@@ -485,18 +507,18 @@ const watermark: NonNullable<CWatermarkProps['watermarkContent']> = [
     </view>
     <view class="pilot">
       <view class="sticky_view">
-        <c-sticky :offset-top="50 + navbarHeight">
-          <c-button size="large" theme="danger" t-class="external-class"
-            custom-style="width: 104px;margin-left: 136px;">
-            吸顶距离
-          </c-button>
+        <c-sticky :container="offsetContainer" :offset-top="stickyTop + 0" :z-index="1" custom-style="pointer-events: none">
+          <view class="sticky-action sticky-action--offset">
+            <c-button size="large" theme="danger" custom-style="width: 104px; pointer-events: auto">吸顶距离</c-button>
+          </view>
         </c-sticky>
-        <c-sticky :container="container" :offset-top="20 + navbarHeight">
-          <c-button size="large" t-class="external-class green-button" hover-class="hover-class "
-            custom-style="width: 104px;margin-left: 256px;">
-            指定容器
-          </c-button>
-        </c-sticky>
+        <view class="sticky-container">
+          <c-sticky :container="buttonContainer" :offset-top="stickyTop + 20" :z-index="1" custom-style="pointer-events: none">
+            <view class="sticky-action sticky-action--container">
+              <c-button size="large" custom-style="width: 104px; pointer-events: auto">指定容器</c-button>
+            </view>
+          </c-sticky>
+        </view>
       </view>
     </view>
     <view class="pilot">
@@ -555,17 +577,16 @@ const watermark: NonNullable<CWatermarkProps['watermarkContent']> = [
     </view>
     <view class="pilot">
       <view class="group">
-        <c-skeleton class="group-avatar" :row-col="rowColsAvater" loading />
-        <c-skeleton class="group-content" :row-col="rowColsContent" loading />
+        <view class="group-avatar"><c-skeleton :row-col="rowColsAvater" loading /></view>
+        <view class="group-content"><c-skeleton :row-col="rowColsContent" loading /></view>
       </view>
 
       <view class="group">
-        <c-skeleton class="group-avatar" :row-col="rowColsImage" loading />
-        <c-skeleton class="group-content" :row-col="rowColsContent" loading />
+        <view class="group-avatar"><c-skeleton :row-col="rowColsImage" loading /></view>
+        <view class="group-content"><c-skeleton :row-col="rowColsContent" loading /></view>
       </view>
       <view class="group">
-        <c-skeleton :row-col="rowCol" loading />
-        <c-skeleton :row-col="rowCol" loading />
+        <view v-for="n in 2" :key="n" class="group-content"><c-skeleton :row-col="rowCol" loading /></view>
       </view>
     </view>
     <view class="pilot">
@@ -769,21 +790,29 @@ const watermark: NonNullable<CWatermarkProps['watermarkContent']> = [
 .group {
   display: flex;
   align-items: center;
+  gap: 24rpx;
   margin-top: 32rpx;
 }
 
 .group-avatar {
-  margin-right: 24rpx;
+  flex: 0 0 96rpx;
 }
 
 .group-content {
-  width: 566rpx;
+  flex: 1;
+  min-width: 0;
 }
 
 // sticky吸顶
 .sticky_view {
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 150px;
   background-color: var(--bg-color-demo-secondary);
 }
+.sticky-container { flex: 1; }
+.sticky-action { display: flex; justify-content: center; }
+.sticky-action--offset { padding-right: 112px; }
+.sticky-action--container { padding-left: 112px; }
 </style>
