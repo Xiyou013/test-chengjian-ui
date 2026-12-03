@@ -8,10 +8,13 @@
     { "path": "pages/components/indexes", "style": { "navigationBarTitleText": "基础索引", "navigationStyle": "default" } },
     { "path": "pages/components/input", "style": { "navigationBarTitleText": "输入" } },
     { "path": "pages/components/data", "style": { "navigationBarTitleText": "数据展示" } },
-    { "path": "pages/components/toast", "style": { "navigationBarTitleText": "消息提示" } },
+    { "path": "pages/components/toast", "style": { "navigationBarTitleText": "反馈" } },
     { "path": "pages/components/chat", "style": { "navigationBarTitleText": "智能对话" } },
     { "path": "pages/components/dialog", "style": { "navigationBarTitleText": "消息提示" } },
-    { "path": "pages/components/sidebar", "style": { "navigationBarTitleText": "侧边栏", "navigationStyle": "default" } }
+    { "path": "pages/components/sidebar", "style": { "navigationBarTitleText": "侧边栏", "navigationStyle": "default" } },
+    { "path": "pages/components/guide", "style": { "navigationBarTitleText": "引导", "navigationStyle": "default" } },
+    { "path": "pages/components/overlay", "style": { "navigationBarTitleText": "遮罩层", "navigationStyle": "default" } },
+    { "path": "pages/components/pulldownrefresh", "style": { "navigationBarTitleText": "下拉刷新", "navigationStyle": "default" } }
   ],
   "globalStyle": {
     "navigationStyle": "custom",
