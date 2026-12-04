@@ -31,6 +31,25 @@ page {
 .primary-action[disabled] { background: #e5eaf1; color: #56657a; }
 .secondary-text { color: #62748a; font-size: 14px; line-height: 1.6; }
 .separated { margin-top: 20px; }
+
+#chat-top .chat-box {
+  .t-chat-message__actionbar {
+    max-width: 100%;
+    --chat-actionbar-item-padding: 16rpx 0;
+
+    .t-chat-actionbar__inner { flex-wrap: wrap; }
+    .t-chat-actionbar__item {
+      flex: 1 1 36px;
+      width: 96rpx;
+      min-height: 36px;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .t-chat-message { padding-inline: 0; }
+  }
+}
+
 /* #ifdef H5 */
 button:focus-visible, uni-button:focus-visible {
   outline: 2px solid #0052d9; outline-offset: -2px;

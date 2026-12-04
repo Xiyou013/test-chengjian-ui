@@ -810,7 +810,8 @@ function showErrorToast() {
 }
 
 // 单独裁剪 Popup 的进出动画，上方遮罩仍可接收点击。
-.dropdown-example :deep(.t-dropdown-item > :last-child) {
+.dropdown-example :deep(.t-dropdown-item > view:last-child),
+.dropdown-example :deep(.t-dropdown-item > t-popup) {
   position: absolute;
   inset: 0;
   overflow: hidden;

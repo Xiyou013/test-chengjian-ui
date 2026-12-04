@@ -1,18 +1,48 @@
+import { lstatSync, mkdirSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import uni from '@dcloudio/vite-plugin-uni'
 
+function weixinPackageDirectory() {
+  const packages = resolve(__dirname, 'node_modules/@chengjian')
+  const input = process.env.UNI_INPUT_DIR || resolve(__dirname, 'src')
+  const directory = join(input, 'uni_modules/chengjian-foundation-uniapp-npm')
+  mkdirSync(dirname(directory), { recursive: true })
+  // 让小程序从输入目录引用 npm 源码，避开 Windows 对编译暂存目录的重命名限制。
+  const existing = lstatSync(directory, { throwIfNoEntry: false })
+  if (existing?.isSymbolicLink()) {
+    const target = resolve(dirname(directory), readlinkSync(directory))
+    if (!relative(packages, target)) return directory
+    // Windows 的目录联接使用绝对路径，项目迁移后需要更新。
+    unlinkSync(directory)
+  }
+  try {
+    symlinkSync(packages, directory, 'junction')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || realpathSync(directory) !== realpathSync(packages)) {
+      throw error
+    }
+  }
+  return directory
+}
+
 export default defineConfig(async () => {
   const plugins = []
+  const weixin = process.env.UNI_PLATFORM === 'mp-weixin'
 
-  if (process.env.UNI_PLATFORM === 'mp-weixin') {
+  if (weixin) {
+    const directory = weixinPackageDirectory()
     const { foundationUniapp } = await import('@chengjian/foundation-uniapp/vite')
-    plugins.push(foundationUniapp())
+    const { foundationUniappChat } = await import('@chengjian/foundation-uniapp-chat/vite')
+    plugins.push(
+      foundationUniapp({ sourceRoot: join(directory, 'foundation-uniapp') }),
+      foundationUniappChat({ sourceRoot: join(directory, 'foundation-uniapp-chat') }),
+    )
   }
 
   return {
     plugins: [...plugins, uni()],
+    resolve: { preserveSymlinks: weixin },
     server: { port: 5174 },
   }
-  // plugins: [uni()],
-  // server: { port: 5174 },
 })

@@ -262,6 +262,7 @@ const onThirdChange: NonNullable<CStepsProps['onChange']> = (event) => { third.v
     </view>
     <view class="pilot">
       <view class="icon-demo__list icon-demo__list--files">
+        <ExcelIcon></ExcelIcon>
         <view class="icon-demo__card">
           <ExcelIcon v-bind="iconProps" :data-name="files.excel" @click="onIconTap_icon(files.excel)" />
           <view class="icon-demo__card-name">{{ files.excel }}</view>
