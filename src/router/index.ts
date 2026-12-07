@@ -31,7 +31,8 @@ export const routes: RouteRecordRaw[] = [
         { path: 'foundation-web-ui-three', name: 'foundation-web-ui-three', component: () => import('../views/foundationWebUiThree.vue'), meta: { title: '数据展示', menu: { label: '数据展示', icon: 'document' } } },
         { path: 'foundation-web-ui-four', name: 'foundation-web-ui-four', component: () => import('../views/foundationWebUiFour.vue'), meta: { title: '消息提示', menu: { label: '消息提示', icon: 'document' } } },
         { path: 'foundation-web-ui-five', name: 'foundation-web-ui-five', component: () => import('../views/foundationWebUiFive.vue'), meta: { title: '智能对话', menu: { label: '智能对话', icon: 'document' } } },
-        { path: 'foundation-web-ui-six', name: 'foundation-web-ui-six', component: () => import('../views/foundationWebUiSix.vue'), meta: { title: 'foundation-web-chat测试', menu: { label: '消息提示', icon: 'document' } } },
+        { path: 'foundation-web-ui-six', name: 'foundation-web-ui-six', component: () => import('../views/foundationWebUiSix.vue'), meta: { title: '业务组件', menu: { label: '业务组件', icon: 'document' } } },
+        { path: 'foundation-web-ui-seven', name: 'foundation-web-ui-seven', component: () => import('../views/foundationWebUiSeven.vue'), meta: { title: 'foundation-web-chat测试', menu: { label: '消息提示', icon: 'document' } } },
       ],
     },
 ]

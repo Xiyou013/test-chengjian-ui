@@ -5,6 +5,8 @@ import vue from '@vitejs/plugin-vue'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import { chatDemo } from './mock/chat'
+// npm 更新锁文件时让 Vite 重启，按新的依赖版本刷新预构建缓存。
+import './package-lock.json' with { type: 'json' }
 
 // https://vite.dev/config/
 export default defineConfig({
