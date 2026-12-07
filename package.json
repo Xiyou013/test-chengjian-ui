@@ -11,7 +11,7 @@
     "type-check": "vue-tsc --build"
   },
   "dependencies": {
-    "@chengjian/foundation-web": "^0.1.12",
+    "@chengjian/foundation-web": "^0.1.13",
     "@chengjian/foundation-web-chat": "^0.2.0",
     "@lucide/vue": "^1.73.0",
     "katex": "^0.16.47",

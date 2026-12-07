@@ -76,14 +76,78 @@
                 </div>
             </c-tree-workspace>
         </div>
+        <!-- 卡片记录 -->
         <div class="pilot">
+            <p>卡片记录：</p>
+            <div class="cj-ui sky-report-example">
+                <div class="sky-report-example__grid">
+                    <c-stat-card class="sky-report-card" label="应报人日"
+                        :value="metrics.expectedDays.toLocaleString('zh-CN')" unit="人日"
+                        :description="'纳入统计 ' + metrics.memberCount + ' 人'">
+                        <template #icon><span class="sky-report-icon sky-report-icon--blue"><c-icon
+                                    :icon="FoundationIcon" v-bind="{ name: 'calendar-days' }"
+                                    size="17px" /></span></template>
+                    </c-stat-card>
 
+                    <c-stat-card class="sky-report-card" label="实报人日"
+                        :value="metrics.submittedDays.toLocaleString('zh-CN')" unit="人日"
+                        :description="'请假免填扣除 ' + metrics.exemptDays + ' 人日'">
+                        <template #icon><span class="sky-report-icon sky-report-icon--green"><c-icon
+                                    :icon="FoundationIcon" v-bind="{ name: 'circle-check' }"
+                                    size="17px" /></span></template>
+                    </c-stat-card>
+
+                    <c-card class="sky-report-card sky-report-card--coverage">
+                        <div class="sky-report-card__head">
+                            <span class="sky-report-card__label">总填报覆盖率</span>
+                            <span class="sky-report-icon sky-report-icon--indigo"><c-icon :icon="FoundationIcon"
+                                    v-bind="{ name: 'trending-up' }" size="17px" /></span>
+                        </div>
+                        <div class="sky-report-card__value-row">
+                            <strong class="sky-report-card__value">{{ coverageRate.toFixed(1) }}%</strong>
+                            <c-tag class="sky-report-card__delta" shape="round" theme="success" size="small"
+                                variant="light">+{{
+                                    metrics.delta }}%</c-tag>
+                        </div>
+                        <div class="sky-report-card__progress">
+                            <c-progress :percentage="coverageRate" :label="false" :stroke-width="6"
+                                :color="{ from: '#1677ff', to: '#49a6ff' }" track-color="#eaf0f9" />
+                        </div>
+                    </c-card>
+
+                    <c-stat-card class="sky-report-card sky-report-card--missing" label="待补交 / 未提交"
+                        :value="metrics.missingCount" unit="人" description="查看未提交名单">
+                        <template #icon><span class="sky-report-icon sky-report-icon--amber"><c-icon
+                                    :icon="FoundationIcon" v-bind="{ name: 'triangle-alert' }"
+                                    size="17px" /></span></template>
+                    </c-stat-card>
+                </div>
+            </div>
         </div>
+        <!-- 表格示例 -->
         <div class="pilot">
-
+            <p>表格示例</p>
+            <c-record-table v-model:selected-row-keys="selected_table" :data="rows" :loading="busy" :error="error_table"
+                :result="result" @refresh="refresh()" @retry="refresh()" @complete="complete">
+                <template #filter-actions="{ loading }"><c-button theme="default" :disabled="loading"
+                        @click="refresh(true)">模拟刷新失败</c-button></template>
+            </c-record-table>
         </div>
+        <!-- 结果页 -->
         <div class="pilot">
-
+            <c-card class="cj-ui result-state-example" title="结果页状态">
+                <c-tabs class="result-state-example__tabs" :value="state" @change="changeState">
+                    <c-tab-panel value="403" label="暂无权限" />
+                    <c-tab-panel value="404" label="内容不存在" />
+                    <c-tab-panel value="success" label="操作成功" />
+                </c-tabs>
+                <c-result-state :kind="current.kind" :title="current.title" :description="current.description">
+                    <div class="result-state-example__actions">
+                        <c-button theme="default" @click="state = 'success'">返回示例列表</c-button>
+                        <c-button v-if="state === '403'" @click="login">重新登录</c-button>
+                    </div>
+                </c-result-state>
+            </c-card>
         </div>
         <div class="pilot">
 
@@ -98,13 +162,14 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, useId, type ObjectDirective } from 'vue';
+import { nextTick, onBeforeUnmount, ref, computed, useId, type ObjectDirective } from 'vue';
 import {
     CButton, CFormItem, CPersonPicker, CSpace, CSwitch, CAlert, CDialog, CForm, CInput
     , CManagementPageHeader, CTextarea, CEmpty, CIcon, CSectionHeader, CTreeWorkspace
-    ,
+    , CCard, CProgress, CStatCard, CTag, CRecordTable, CMessagePlugin, CResultState
+    , CTabPanel, CTabs
 } from '@chengjian/foundation-web';
-import type { CTreeWorkspaceNode } from '@chengjian/foundation-web';
+import type { CTreeWorkspaceNode, CRecordTableKey, CRecordTableRow } from '@chengjian/foundation-web';
 import { Icon as FoundationIcon } from '@chengjian/foundation-web/icons';
 
 // 人员选择
@@ -164,6 +229,61 @@ const data: CTreeWorkspaceNode<number>[] = [{
         { value: 4, label: '在建项目', children: [{ value: 5, label: '城市更新项目部' }] },
     ],
 }];
+
+// 卡片记录
+// 本地月度示例数据，不依赖业务接口、身份或路由。
+const metrics = { expectedDays: 2352, submittedDays: 2140, memberCount: 168, exemptDays: 24, missingCount: 5, delta: '2.4' };
+const coverageRate = metrics.submittedDays / metrics.expectedDays * 100;
+
+// 表格示例
+const rows = ref<CRecordTableRow[]>(Array.from({ length: 12 }, (_, i) => ({
+    id: i + 1,
+    title: ['现场巡查', '资料归档', '设备检查'][i % 3] + ' ' + (i + 1),
+    owner: ['陈明', '李悦'][i % 2],
+    hours: i % 8 + 1,
+    status: i % 3 ? '待处理' : '已完成',
+    date: '2026-10-' + String(12 - i).padStart(2, '0'),
+})));
+const selected_table = ref<CRecordTableKey[]>([]), busy = ref(false), error_table = ref(''), result = ref('');
+let request = 0, timer_table: ReturnType<typeof setTimeout>;
+function refresh(fail = false) {
+    const id = ++request;
+    clearTimeout(timer_table);
+    busy.value = true;
+    error_table.value = '';
+    // 模拟请求只在此使用方示例中执行，刷新期间保留原有数据与选区。
+    timer_table = setTimeout(() => {
+        if (id !== request) return;
+        busy.value = false;
+        if (fail) error_table.value = '刷新失败，已有列表已保留';
+        else result.value = '刷新完成';
+    }, 400);
+}
+function complete(keys: CRecordTableKey[]) {
+    const ids = new Set(keys);
+    rows.value = rows.value.map(row => ids.has(row.id) ? { ...row, status: '已完成' } : row);
+    result.value = '已完成 ' + keys.length + ' 条示例记录';
+    selected_table.value = [];
+}
+onBeforeUnmount(() => { request++; clearTimeout(timer_table); });
+
+// 结果页
+const state = ref<'403' | '404' | 'success'>('403');
+const views = {
+    '403': { kind: 'permission', title: '暂无访问权限', description: '联系管理员确认授权范围' },
+    '404': { kind: 'missing', title: '内容不存在', description: '记录可能已移除，请返回列表' },
+    success: { kind: 'complete', title: '操作成功', description: '可以继续查看记录或返回列表' },
+};
+const current = computed(() => views[state.value]);
+const changeState: CTabsProps['onChange'] = value => {
+    if (value === '403' || value === '404' || value === 'success') state.value = value;
+};
+let message: ReturnType<typeof CMessagePlugin.info> | undefined;
+function login() {
+    if (message) CMessagePlugin.close(message);
+    message = CMessagePlugin.info({ content: '请由接入项目提供重新登录入口', className: 'cj-ui-overlay' });
+}
+onBeforeUnmount(() => { if (message) CMessagePlugin.close(message); });
 </script>
 
 <style lang="less" scoped>
@@ -226,5 +346,202 @@ const data: CTreeWorkspaceNode<number>[] = [{
 
 .tree-workspace-example__empty :deep(.t-empty__title) {
     margin-top: 12px;
+}
+
+// 卡片记录
+.sky-report-example {
+    container-type: inline-size;
+    box-sizing: border-box;
+    min-width: 0;
+    padding: 8px;
+    background: #f2f6fc;
+}
+
+.sky-report-example__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    align-items: stretch;
+}
+
+.sky-report-card {
+    --cj-body-size: 13px;
+    --cj-body-line: 18px;
+    --cj-metric-size: 28px;
+    --cj-metric-line: 34px;
+    --cj-secondary: #4e5e76;
+    --cj-muted: #8a99ae;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 128px;
+    border: 1px solid rgba(224, 234, 248, 0.9);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 6px 20px -6px rgba(22, 119, 255, 0.1), 0 2px 6px rgba(15, 38, 78, 0.04);
+}
+
+/* CStatCard 的 Card body 有内联间距，此处只调整本示例实例。 */
+.sky-report-card :deep(.t-card__body) {
+    box-sizing: border-box;
+    height: 100%;
+    padding: 18px 20px !important;
+    display: flex;
+    flex-direction: column;
+}
+
+.sky-report-card :deep(.c-stat-card__label),
+.sky-report-card__head {
+    display: flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.sky-report-card :deep(.c-stat-card__label),
+.sky-report-card__label {
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
+    color: #4e5e76;
+}
+
+.sky-report-icon {
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+}
+
+.sky-report-icon--blue {
+    color: #1677ff;
+}
+
+.sky-report-icon--green {
+    color: #10b981;
+}
+
+.sky-report-icon--indigo {
+    color: #6366f1;
+}
+
+.sky-report-icon--amber {
+    color: #f59e0b;
+}
+
+.sky-report-card :deep(.c-stat-card__value),
+.sky-report-card__value-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin: 10px 0 8px;
+}
+
+.sky-report-card :deep(.c-stat-card__value),
+.sky-report-card__value {
+    font-size: 28px;
+    line-height: 34px;
+    font-weight: 700;
+    letter-spacing: -0.4px;
+    color: #162032;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+}
+
+.sky-report-card :deep(.c-stat-card__unit) {
+    margin-left: 0;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 400;
+    letter-spacing: normal;
+    color: #8a99ae;
+}
+
+.sky-report-card :deep(.c-stat-card__description) {
+    margin: 0;
+    font-size: 12px;
+    line-height: 18px;
+    color: #8a99ae;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sky-report-card__delta {
+    height: auto;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: #e9faf3;
+    color: #059669;
+    font-size: 11px;
+    line-height: 16px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.sky-report-card__progress {
+    display: flex;
+    align-items: center;
+    height: 18px;
+}
+
+.sky-report-card__progress :deep(.t-progress) {
+    width: 100%;
+}
+
+.sky-report-card--missing :deep(.c-stat-card__value) {
+    color: #d97706;
+}
+
+.sky-report-card--missing :deep(.c-stat-card__description) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: #1677ff;
+    font-weight: 500;
+}
+
+.sky-report-card--missing :deep(.c-stat-card__description)::after {
+    content: '';
+    flex: 0 0 6px;
+    width: 6px;
+    height: 6px;
+    margin: 0 4px;
+    border-top: 1.5px solid currentColor;
+    border-right: 1.5px solid currentColor;
+    transform: rotate(45deg);
+}
+
+@container (max-width: 919px) {
+    .sky-report-example__grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container (max-width: 559px) {
+    .sky-report-example__grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+// 结果页
+/* 本例沿用原页签的左侧无留白及文字等宽指示条，覆盖随包主题。 */
+.result-state-example .result-state-example__tabs :deep(.t-tabs__nav-item) {
+    padding: 0 var(--td-comp-margin-xxl) 0 0 !important;
+}
+
+.result-state-example .result-state-example__tabs :deep(.t-tabs__bar.t-is-top)::after {
+    inset: 0 var(--td-comp-margin-xxl) 0 0 !important;
+}
+
+.result-state-example__actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 </style>
