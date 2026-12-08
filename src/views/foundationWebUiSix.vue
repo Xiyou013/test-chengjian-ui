@@ -23,6 +23,94 @@
 
                 <p>已选人员：{{ selected.join('、') || '无' }}（示例上限 2 人）</p>
             </div>
+            <p>重构后的人员选择：</p>
+            <div class="cj-ui invite-example">
+                <c-person-picker :value="selected" :people="people" :organizations="organizations" :max="3" label="参会人员"
+                    title="自定义参会人员" @change="selected = $event">
+                    <!-- 删除任意一个 template，即恢复该区域的内置界面。 -->
+                    <template #header="{ title, max }">
+                        <div class="invite-header">
+                            <strong>{{ title }}</strong>
+                            <span class="invite-header__description">从已授权名单中邀请，最多选择 {{ max }} 人。</span>
+                        </div>
+                    </template>
+
+                    <template
+                        #filters="{ query, scopes, organizationOptions, filtersDisabled, organizationsDisabled, setQuery, setScopes }">
+                        <section class="invite-filters" aria-label="查找协作人员">
+                            <div class="invite-filters__field">
+                                <span class="invite-filters__label">参与机构</span>
+                                <div class="invite-filters__organizations" role="group" aria-label="参与机构">
+                                    <c-button size="small" :theme="scopes.length ? 'default' : 'primary'"
+                                        variant="outline" :disabled="organizationsDisabled"
+                                        :aria-pressed="!scopes.length" @click="setScopes([])">全部机构</c-button>
+                                    <c-button v-for="option in organizationOptions" :key="option.value" size="small"
+                                        variant="outline" :theme="scopes.includes(option.value) ? 'primary' : 'default'"
+                                        :disabled="organizationsDisabled" :aria-pressed="scopes.includes(option.value)"
+                                        @click="setScopes([option.value])">{{ option.label }}</c-button>
+                                </div>
+                            </div>
+                            <div class="invite-filters__field">
+                                <span class="invite-filters__label">人员关键词</span>
+                                <c-input v-control-label="'人员关键词'" :value="query" clearable :disabled="filtersDisabled"
+                                    placeholder="搜索姓名、机构或岗位" @change="setQuery(String($event))" />
+                            </div>
+                        </section>
+                    </template>
+
+                    <template
+                        #list="{ candidates, selected: draft, query, scopes, single, max, loading, loadError, selectionDisabled, filtersDisabled, toggle, selectAll, clear, clearFilters }">
+                        <section class="invite-list" :aria-busy="loading" aria-label="待邀请名单">
+                            <div class="invite-list__heading">
+                                <span><strong>待邀请名单</strong><span class="invite-list__count">已选 {{ draft.length }} / {{
+                                    max }} 人</span></span>
+                                <div class="invite-list__actions">
+                                    <c-button v-if="!single" size="small" variant="text"
+                                        :disabled="selectionDisabled || !candidates.length" @click="selectAll">全选匹配（{{
+                                            candidates.length }}）</c-button>
+                                    <c-button size="small" theme="default" variant="text" :disabled="selectionDisabled"
+                                        @click="clear">清空名单</c-button>
+                                </div>
+                            </div>
+                            <div v-if="loading && !candidates.length && !loadError" class="invite-list__loading"
+                                role="status" aria-label="正在加载人员">
+                                <c-skeleton :row-col="[{ width: '40%' }, { width: '80%' }, { width: '60%' }]" />
+                            </div>
+                            <p v-if="loading && candidates.length" role="status">正在刷新人员，当前名单已保留。</p>
+                            <div v-for="person in candidates" :key="person.id" class="invite-list__person">
+                                <c-checkbox :checked="draft.includes(person.id)"
+                                    :disabled="selectionDisabled || Boolean(person.disabled && !draft.includes(person.id))"
+                                    @change="toggle(person.id, $event)">
+                                    <span class="invite-list__name">{{ person.name }}</span>
+                                    <span class="invite-list__description">{{ person.description }}</span>
+                                </c-checkbox>
+                                <c-tag v-if="person.disabled" theme="default" variant="light">已停用</c-tag>
+                                <c-tag v-else-if="draft.includes(person.id)" theme="primary" variant="light">待邀请</c-tag>
+                            </div>
+                            <c-empty v-if="!loading && !loadError && !candidates.length" class="invite-list__empty"
+                                :title="query || scopes.length ? '没有找到协作人员' : '当前暂无可邀请人员'">
+                                <template v-if="query || scopes.length" #action>
+                                    <c-button theme="default" variant="outline" :disabled="filtersDisabled"
+                                        @click="clearFilters">重置查找条件</c-button>
+                                </template>
+                            </c-empty>
+                        </section>
+                    </template>
+
+                    <template #footer="{ selected: draft, pending, confirmDisabled, close, confirm }">
+                        <div class="invite-footer">
+                            <span>确认后更新参会名单</span>
+                            <div class="invite-footer__actions">
+                                <c-button theme="default" variant="outline" :disabled="pending"
+                                    @click="close">放弃更改</c-button>
+                                <c-button theme="primary" :loading="pending" :disabled="confirmDisabled"
+                                    @click="confirm">确认邀请（{{ draft.length }}）</c-button>
+                            </div>
+                        </div>
+                    </template>
+                </c-person-picker>
+                <p class="invite-example__result">已确认参会人员：{{ names || '无' }}</p>
+            </div>
         </div>
         <!-- 页头与区块标题 -->
         <div class="pilot">
@@ -123,6 +211,28 @@
                     </c-stat-card>
                 </div>
             </div>
+            <c-row :gutter="16">
+                <c-col :span="3">
+                    <c-card class="sky-report-card sky-report-card--coverage">
+                        <div class="sky-report-card__head">
+                            <span class="sky-report-card__label">总填报覆盖率</span>
+                            <span class="sky-report-icon sky-report-icon--indigo"><c-icon :icon="FoundationIcon"
+                                    v-bind="{ name: 'trending-up' }" size="17px" /></span>
+                        </div>
+                        <div class="sky-report-card__value-row">
+                            <strong class="sky-report-card__value">{{ coverageRate.toFixed(1) }}%</strong>
+                            <c-tag class="sky-report-card__delta" shape="round" theme="success" size="small"
+                                variant="light">+{{
+                                    metrics.delta }}%</c-tag>
+                        </div>
+                        <div class="sky-report-card__progress">
+                            <c-progress :percentage="coverageRate" :label="false" :stroke-width="6"
+                                :color="{ from: '#1677ff', to: '#49a6ff' }" track-color="#eaf0f9" />
+                        </div>
+                    </c-card>
+                </c-col>
+            </c-row>
+
         </div>
         <!-- 表格示例 -->
         <div class="pilot">
@@ -132,6 +242,17 @@
                 <template #filter-actions="{ loading }"><c-button theme="default" :disabled="loading"
                         @click="refresh(true)">模拟刷新失败</c-button></template>
             </c-record-table>
+            <p>重构后的表格示例：</p>
+            <div class="cj-ui record-table-minimal">
+                <c-table row-key="id" :data="rows" :columns="columns" :max-height="440" table-content-width="840px"
+                    hover @data-change="changeData">
+                    <template #status="{ row }">
+                        <c-tag :theme="row.status === '已完成' ? 'success' : 'warning'" variant="light">
+                            <span class="record-table-minimal__status-dot" aria-hidden="true" />{{ row.status }}
+                        </c-tag>
+                    </template>
+                </c-table>
+            </div>
         </div>
         <!-- 结果页 -->
         <div class="pilot">
@@ -149,11 +270,52 @@
                 </c-result-state>
             </c-card>
         </div>
+        <!-- 记录详情 -->
         <div class="pilot">
-
+            <c-card :title="record.cardTitle">
+                <article class="record-detail-minimal__body">
+                    <c-typography-title level="h2" class="record-detail-minimal__title">{{ record.title
+                    }}</c-typography-title>
+                    <dl v-if="record.fields?.length" class="record-detail-minimal__fields">
+                        <div v-for="field in record.fields" :key="field.id">
+                            <dt>{{ field.label }}</dt>
+                            <dd>{{ field.value }}</dd>
+                        </div>
+                    </dl>
+                </article>
+                <!-- 可选：内容说明。空字符串或省略 description 时不保留空标题。 -->
+                <section v-if="record.description?.trim()" class="record-detail-example__section">
+                    <c-typography-title level="h2" class="record-detail-example__title">内容说明</c-typography-title>
+                    <p class="record-detail-example__description">{{ record.description }}</p>
+                </section>
+            </c-card>
         </div>
+        <!-- echarts图表 -->
         <div class="pilot">
-
+            <div class="cj-ui echarts-kind-example">
+                <c-card>
+                    <div v-select-label class="echarts-kind-example__field">
+                        <label :for="id_char + '-state'">数据状态</label>
+                        <c-select :value="state_char" :options="states"
+                            :popup-props="{ overlayClassName: 'cj-ui-overlay' }" @change="changeState_char" />
+                    </div>
+                </c-card>
+                <c-chart title="折线图" description="比较多个系列随时间的变化" kind="line" :data="data_char" :height="280"
+                    :loading="state_char === 'loading'" :error="state_char === 'error' ? '数据加载失败，请重试' : ''"
+                    @select="select" @error="selection = $event" />
+                <c-chart title="分组柱状图" description="同一分类下的多系列比较" kind="bar" :data="data_char" :height="280"
+                    :loading="state_char === 'loading'" :error="state_char === 'error' ? '数据加载失败，请重试' : ''"
+                    @select="select" @error="selection = $event" />
+                <p class="echarts-kind-example__note" role="status">{{ selection || '点击数据点可获取对应数据；以下均为合成示例。' }}</p>
+            </div>
+        </div>
+        <!-- 文档富文本 -->
+        <div class="pilot">
+            <div class="document-rich-text-example">
+                <c-document-rich-text v-model="html" :resolve-media="resolveMedia" :upload-media="uploadMedia"
+                    @link="onLink" @editing-change="onEditingChange" />
+                <p v-if="link && !editing" class="document-rich-text-example__link" role="status">文档来源：{{ link }}</p>
+            </div>
         </div>
         <div class="pilot">
 
@@ -167,10 +329,16 @@ import {
     CButton, CFormItem, CPersonPicker, CSpace, CSwitch, CAlert, CDialog, CForm, CInput
     , CManagementPageHeader, CTextarea, CEmpty, CIcon, CSectionHeader, CTreeWorkspace
     , CCard, CProgress, CStatCard, CTag, CRecordTable, CMessagePlugin, CResultState
-    , CTabPanel, CTabs
+    , CTabPanel, CTabs, CTable, CRow, CCol, CCheckbox, CSkeleton, CChart, CSelect, CDocumentRichText
+    ,
 } from '@chengjian/foundation-web';
-import type { CTreeWorkspaceNode, CRecordTableKey, CRecordTableRow } from '@chengjian/foundation-web';
+import type {
+    CTreeWorkspaceNode, CRecordTableKey, CRecordTableRow, CTableProps, CTabsProps
+    , ChartData, CChartSelectEvent, CSelectProps, CDocumentMediaResolver
+} from '@chengjian/foundation-web';
 import { Icon as FoundationIcon } from '@chengjian/foundation-web/icons';
+import documentImage from '@chengjian/foundation-web/media/rich-demo.png?no-inline';
+import documentVideo from '@chengjian/foundation-web/media/rich-document.mp4?no-inline';
 
 // 人员选择
 const selected = ref<number[]>([]);
@@ -194,6 +362,9 @@ function changeIdentity() {
     identity.value++;
     selected.value = [];
 }
+// 重构后的人员选择
+const names = computed(() => people.filter(person => selected.value.includes(person.id)).map(person => person.name).join('、'));
+
 
 // 页头与区块标题
 const visible = ref(false), name = ref(''), notes = ref(''), error = ref(''), saving = ref(false), notice = ref('');
@@ -236,10 +407,21 @@ const metrics = { expectedDays: 2352, submittedDays: 2140, memberCount: 168, exe
 const coverageRate = metrics.submittedDays / metrics.expectedDays * 100;
 
 // 表格示例
-const rows = ref<CRecordTableRow[]>(Array.from({ length: 12 }, (_, i) => ({
+// const rows = ref<CRecordTableRow[]>(Array.from({ length: 12 }, (_, i) => ({
+//     id: i + 1,
+//     title: ['现场巡查', '资料归档', '设备检查'][i % 3] + ' ' + (i + 1),
+//     owner: ['陈明', '李悦'][i % 2],
+//     hours: i % 8 + 1,
+//     status: i % 3 ? '待处理' : '已完成',
+//     date: '2026-10-' + String(12 - i).padStart(2, '0'),
+// })));
+
+// 重构后的table数据
+// 传入完整数据；不配置 pagination，全部 12 行均可在表格内查看。
+const rows = ref<RecordRow[]>(Array.from({ length: 12 }, (_, i) => ({
     id: i + 1,
     title: ['现场巡查', '资料归档', '设备检查'][i % 3] + ' ' + (i + 1),
-    owner: ['陈明', '李悦'][i % 2],
+    owner: i % 2 === 0 ? '陈明' : '李悦',
     hours: i % 8 + 1,
     status: i % 3 ? '待处理' : '已完成',
     date: '2026-10-' + String(12 - i).padStart(2, '0'),
@@ -267,6 +449,27 @@ function complete(keys: CRecordTableKey[]) {
 }
 onBeforeUnmount(() => { request++; clearTimeout(timer_table); });
 
+// 重构后的表格示例
+interface RecordRow {
+    id: string | number;
+    title: string;
+    owner: string;
+    hours: number;
+    status: '待处理' | '已完成';
+    date: string;
+}
+// 直接增删列；colKey 与单元格插槽名称对应，不要求使用固定的记录字段。
+const columns: CTableProps['columns'] = [
+    { colKey: 'row-select', type: 'multiple', width: 48, fixed: 'left' },
+    { colKey: 'title', title: '记录名称', minWidth: 220 },
+    { colKey: 'owner', title: '提交人', width: 110 },
+    { colKey: 'hours', title: '工时', width: 100, sorter: (a, b) => a.hours - b.hours },
+    { colKey: 'date', title: '日期', width: 140 },
+    { colKey: 'status', title: '状态', width: 110 },
+];
+// CTable 原生管理勾选和排序条件；本地排序只需回写重排后的同一批业务行。
+const changeData: CTableProps['onDataChange'] = data => { rows.value = data as RecordRow[]; };
+
 // 结果页
 const state = ref<'403' | '404' | 'success'>('403');
 const views = {
@@ -284,6 +487,114 @@ function login() {
     message = CMessagePlugin.info({ content: '请由接入项目提供重新登录入口', className: 'cj-ui-overlay' });
 }
 onBeforeUnmount(() => { if (message) CMessagePlugin.close(message); });
+
+// 记录详情
+interface RecordField { id: string; label: string; value: string }
+interface RecordData {
+    id: string;
+    cardTitle?: string;
+    title: string;
+    status?: string;
+    // statusTheme?: CTagProps['theme'];
+    fields?: RecordField[];
+    description?: string;
+    // attachments?: RecordAttachment[];
+}
+// 仅保留本地字段数据，按需增删、重排或替换，不依赖完整模板。
+const record = ref<RecordData>({
+    id: 'archive-2026-q4',
+    cardTitle: '资料归档记录', title: '季度项目资料整理',
+    fields: [
+        { id: 'owner', label: '提交人', value: '陈明（示例）' },
+        { id: 'organization', label: '所属机构', value: '城市更新项目部 · 工程管理部' },
+        { id: 'record-date', label: '记录日期', value: '2026-10-25' },
+        { id: 'updated-at', label: '更新时间', value: '2026-10-25 14:30' },
+    ],
+    description: '已完成本季度资料汇总，检查文件分类、版本及归档目录，记录需要补充的资料并安排后续复核。',
+});
+
+// echarts图表
+const source: ChartData = {
+    categories: ['周一', '周二', '周三', '周四', '周五', '周六'],
+    series: [
+        { name: '本周', values: [28, 40, 36, 58, 64, 72] },
+        { name: '上周', values: [20, 32, 28, 46, 48, 60] },
+    ],
+    unit: '条',
+};
+const id_char = useId(), state_char = ref<'ready' | 'loading' | 'empty' | 'error'>('ready'), selection = ref('');
+const data_char = computed<ChartData>(() => state_char.value === 'empty' ? { ...source, categories: [], series: [] } : source);
+const states = [
+    { value: 'ready', label: '正常数据' }, { value: 'loading', label: '加载中' },
+    { value: 'empty', label: '空数据' }, { value: 'error', label: '加载失败' },
+];
+const changeState_char: CSelectProps['onChange'] = value => {
+    if (value === 'ready' || value === 'loading' || value === 'empty' || value === 'error') state_char.value = value;
+};
+function select(event: CChartSelectEvent) {
+    const name = event.name;
+    let value: unknown = event.value;
+    if (Array.isArray(value)) value = value.at(-1);
+    selection.value = [event.seriesName, name].filter(Boolean).join(' · ') + '：' + (typeof value === 'number' && Number.isFinite(value) ? value + (source.unit || '') : '暂无数据');
+}
+function connectLabel_char(el: HTMLElement) {
+    const label = el.querySelector<HTMLLabelElement>('label'), input = el.querySelector<HTMLInputElement>('input');
+    if (label && input) { input.id = label.htmlFor; input.setAttribute('aria-label', label.textContent || ''); }
+}
+const vSelectLabel: ObjectDirective<HTMLElement> = { mounted: connectLabel, updated: connectLabel, getSSRProps: () => ({}) };
+
+// 文档富文本
+const html = ref('<p>第一段正文</p><p></p><p>视频前的正文</p>' +
+    '<video src="sample-video" width="50%" data-align="left" title="示例视频"></video>' +
+    '<p>视频后的正文</p><h1>文档标题</h1><blockquote><p>引用原文</p></blockquote>' +
+    '<table><tr><td>表格原文</td></tr></table><p><a href="https://example.test/details">文档来源</a></p>' +
+    '<p><img src="' + documentImage + '" width="50%" alt="文档插图"></p>');
+const link = ref(''), editing = ref(false);
+let mediaDatabase: Promise<IDBDatabase> | undefined;
+function openMediaDatabase() {
+    if (!mediaDatabase) mediaDatabase = new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open('cj-foundation-document-rich-text-demo', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('files', { autoIncrement: true });
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    }).catch(error => { mediaDatabase = undefined; throw error; });
+    return mediaDatabase;
+}
+async function uploadMedia(kind: 'image' | 'video', file: File, signal: AbortSignal) {
+    const db = await openMediaDatabase();
+    if (signal.aborted) throw new Error('操作取消');
+    return new Promise<string>((resolve, reject) => {
+        const transaction = db.transaction('files', 'readwrite');
+        const request = transaction.objectStore('files').add(file);
+        const abort = () => transaction.abort();
+        const cleanup = () => signal.removeEventListener('abort', abort);
+        signal.addEventListener('abort', abort, { once: true });
+        transaction.oncomplete = () => { cleanup(); resolve('local-' + kind + '-' + request.result); };
+        transaction.onabort = () => { cleanup(); reject(signal.aborted ? new Error('操作取消') : transaction.error || new Error('媒体保存失败')); };
+    });
+}
+const resolveMedia: CDocumentMediaResolver = async (source, kind) => {
+    const local = /^local-(image|video)-(\d+)$/.exec(source);
+    if (local) {
+        const db = await openMediaDatabase();
+        const file = await new Promise<Blob>((resolve, reject) => {
+            const request = db.transaction('files').objectStore('files').get(Number(local[2]));
+            request.onsuccess = () => request.result instanceof Blob ? resolve(request.result) : reject(new Error('此浏览器未保存该媒体'));
+            request.onerror = () => reject(request.error);
+        });
+        const url = URL.createObjectURL(file);
+        return { url, release: () => URL.revokeObjectURL(url) };
+    }
+    if (source === 'sample-video' && kind === 'video') return documentVideo;
+    if (/^inserted-(image|video)$/.test(source)) throw new Error('该示例媒体未保存，请重新插入');
+    return source;
+};
+function onLink(value: { href: string }) { if (!editing.value) link.value = value.href; }
+function onEditingChange(value: boolean) {
+    editing.value = value;
+    if (value) link.value = '';
+}
+
 </script>
 
 <style lang="less" scoped>
@@ -298,6 +609,145 @@ onBeforeUnmount(() => { if (message) CMessagePlugin.close(message); });
 .people-example {
     display: grid;
     gap: 16px;
+}
+
+// 重构后的人员选择
+.invite-example {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.invite-example__result {
+    margin: 0;
+    color: var(--td-text-color-secondary);
+    overflow-wrap: anywhere;
+}
+
+.invite-header {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    padding-right: 24px;
+}
+
+.invite-header__description {
+    color: var(--td-text-color-secondary);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+.invite-header strong {
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.invite-filters {
+    display: grid;
+    gap: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background: var(--td-bg-color-secondarycontainer);
+    border-radius: var(--td-radius-default);
+}
+
+.invite-filters__field {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+}
+
+.invite-filters__label {
+    color: var(--td-text-color-secondary);
+}
+
+.invite-filters__organizations,
+.invite-list__actions,
+.invite-footer__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.invite-filters__organizations :deep(.t-button) {
+    max-width: 100%;
+    height: auto;
+    min-height: 28px;
+    white-space: normal;
+}
+
+.invite-list {
+    min-width: 0;
+}
+
+.invite-list__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.invite-list__count {
+    margin-left: 12px;
+    color: var(--td-text-color-secondary);
+    font-size: 12px;
+}
+
+.invite-list__person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--td-component-stroke);
+}
+
+.invite-list__person :deep(.t-checkbox) {
+    flex: 1;
+    min-width: 0;
+    align-items: flex-start;
+}
+
+.invite-list__person :deep(.t-checkbox__label) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.invite-list__person :deep(.t-tag) {
+    flex-shrink: 0;
+}
+
+.invite-list__name,
+.invite-list__description {
+    display: block;
+}
+
+.invite-list__description {
+    color: var(--td-text-color-secondary);
+    font-size: 12px;
+    line-height: 22px;
+}
+
+.invite-list__loading,
+.invite-list__empty {
+    padding: 24px 8px;
+}
+
+.invite-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    text-align: left;
+}
+
+.invite-footer>span {
+    color: var(--td-text-color-secondary);
+    font-size: 12px;
 }
 
 // 树形工作区
@@ -543,5 +993,72 @@ onBeforeUnmount(() => { if (message) CMessagePlugin.close(message); });
     align-items: center;
     flex-wrap: wrap;
     gap: 12px;
+}
+
+// 记录详情
+.record-detail-minimal {
+    min-width: 0;
+    max-width: 100%;
+    color: var(--td-text-color-primary, #1d2129);
+}
+
+.record-detail-minimal__body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.record-detail-minimal :deep(h2.record-detail-minimal__title) {
+    margin: 0;
+    font-size: var(--cj-section-size, 15px);
+    line-height: var(--cj-section-line, 22px);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.record-detail-minimal__fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+}
+
+.record-detail-minimal__fields>div {
+    min-width: 0;
+}
+
+.record-detail-minimal__fields dt {
+    font-size: var(--cj-meta-size, 12px);
+    line-height: var(--cj-meta-line, 16px);
+    color: var(--cj-muted, #86909c);
+    overflow-wrap: anywhere;
+}
+
+.record-detail-minimal__fields dd {
+    margin: 4px 0 0;
+    font-size: var(--cj-body-size, 14px);
+    line-height: var(--cj-body-line, 20px);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+    .record-detail-minimal__fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+// 文档富文本
+.document-rich-text-example {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.document-rich-text-example__link {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font: var(--td-font-body-medium);
 }
 </style>
