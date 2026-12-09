@@ -8,6 +8,7 @@ const sectionEntries = [
   { id: 'data', example: '进度条' },
   { id: 'toast', example: '轻提示' },
   { id: 'chat', example: '对话消息' },
+  { id: 'business', example: '业务示例' },
   { id: 'dialog', example: '确认弹窗' },
 ] as const
 
