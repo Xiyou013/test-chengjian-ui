@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import MobileShell from '../../components/MobileShell.vue'
 import { reactive, ref, onUnmounted, computed } from 'vue';
+import { onHide } from '@dcloudio/uni-app';
 import {
-  CButton, CIcon, CTag, CText, CInput, CPopup, CTextarea, CPersonPicker, CStatisticsTree
-  , CAttachmentList
+  CButton, CDialog, CIcon, CTag, CText, CInput, CPopup, CTextarea, CPersonPicker, CStatisticsTree
+  , CAttachmentList, CBusinessCard, CProgress, CChart, CPicker, CPickerItem, CSummaryChart
+  ,
 } from '@chengjian/foundation-uniapp';
 import {
   CPersonPickerId, CPersonPickerPerson, CPersonPickerOrganization, CStatisticsTreeNode
-  , CAttachmentListItem
+  , CAttachmentListItem, ChartData, ChartSelectEvent, CPickerProps
 } from '@chengjian/foundation-uniapp';
 
 // 工作台卡片
@@ -360,6 +362,135 @@ function showAction(kind: 'open' | 'download', id: string) {
   // 在这里接入宿主的权限检查及文件预览/下载，本例仅回显收到的操作。
   feedback.value = { kind, id };
 }
+
+// 卡片示例
+const report = ref({
+  date: '2026-11-24 周二',
+  role: '集团本部 · 集团副总裁',
+  status: '已提交',
+  shared: true,
+  regions: ['江苏省/南京市', '江苏省/南通市'],
+  content: '1. 上午主持集团四季度重点项目履职考核调度会，复核滨海大道、港航二期两大标段产值与节点偏差。\n2. 下午赴南通港航码头现场带班检查 3# 泊位沉箱安装。',
+  location: '南通市崇川区港航二期现场指挥部',
+});
+const editing_card = ref(false);
+const draft_card = ref('');
+const shareDialogVisible = ref(false);
+const nextShared = ref(false);
+const cancelButton = {
+  content: '取消',
+  theme: 'default',
+  variant: 'outline',
+  style: 'flex:1;width:0;min-width:0;margin:0;background:#f6f9fe;',
+} as const;
+const confirmButton = computed(() => ({
+  content: nextShared.value ? '开启分享' : '停止分享',
+  theme: 'primary',
+  variant: 'base',
+  style: 'flex:1;width:0;min-width:0;margin:0 0 0 10px;',
+} as const));
+function editReport() {
+  draft_card.value = report.value.content;
+  editing_card.value = true;
+}
+function saveReport() {
+  const content = draft_card.value.trim();
+  if (!content) return;
+  report.value.content = content;
+  editing_card.value = false;
+}
+function openShareDialog() {
+  nextShared.value = !report.value.shared;
+  shareDialogVisible.value = true;
+}
+function confirmSharing() {
+  report.value.shared = nextShared.value;
+  shareDialogVisible.value = false;
+}
+
+const task_card = {
+  title: '冬季施工防冻养护与特种作业持证专项排查',
+  priority: '紧急',
+  release: '立即发布',
+  organization: '城建集团本部',
+  manager: '林明远',
+  deadline: '2026-11-25 18:00',
+};
+const members = ref([
+  { name: '陈知行', status: '待验收' },
+  { name: '许明哲', status: '待验收' },
+  { name: '顾景明', status: '进行中' },
+]);
+const reviewing = ref(false);
+const memberNames = computed(() => members.value.map(person => person.name).join('、'));
+const pending = computed(() => members.value.filter(person => person.status === '待验收'));
+const completed = computed(() => members.value.filter(person => person.status === '已完成').length);
+const percent = computed(() => members.value.length ? completed.value / members.value.length * 100 : 0);
+const status = computed(() => pending.value.length ? '待验收' : percent.value === 100 ? '已完成' : '进行中');
+function accept(name: string) {
+  const person = pending.value.find(item => item.name === name);
+  if (person) person.status = '已完成';
+  if (!pending.value.length) reviewing.value = false;
+}
+
+// echarts图表
+const source: ChartData = {
+  categories: ['周一', '周二', '周三', '周四', '周五', '周六'],
+  unit: '条',
+  series: [
+    { name: '本周', values: [28, 40, 36, 58, 64, 72] },
+    { name: '上周', values: [20, 32, 28, 46, 48, 60] },
+  ],
+};
+const states = ['正常数据', '加载中', '空数据', '加载失败'];
+const stateOptions = states.map((label, value) => ({ label, value }));
+const stateIndex = ref(0);
+const pickerVisible = ref(false);
+const pickerValue = computed(() => [stateIndex.value]);
+const selection = ref('');
+const data = computed<ChartData>(() => stateIndex.value === 2
+  ? { ...source, categories: [], series: [] }
+  : source);
+const confirmState: NonNullable<CPickerProps['onConfirm']> = ({ value }) => {
+  stateIndex.value = Number(value[0]);
+  selection.value = '';
+};
+function selectPoint(point: ChartSelectEvent) {
+  const value = Array.isArray(point.value) ? point.value[point.value.length - 1] : point.value;
+  const label = typeof value === 'number' && Number.isFinite(value) ? value + source.unit! : '暂无数据';
+  selection.value = [point.seriesName, point.name].join(' · ') + '：' + label;
+}
+
+const scenarios = [
+  { label: '常规统计', total: 573, submitted: 552, center: '96.3%' },
+  { label: '空统计范围', total: 0, submitted: 0, center: '—' },
+  { label: '零提交', total: 573, submitted: 0, center: '0%' },
+  { label: '全部提交', total: 573, submitted: 573, center: '100%' },
+  {
+    label: '长文本与大数',
+    total: 9007199254740991,
+    submitted: 8007199254740990,
+    center: '88.9%',
+    remainingLabel: '当前统计范围暂无正式提交的跨项目人员',
+  },
+];
+const selected_summary = ref(scenarios[0]);
+const actionCount = ref(0);
+const remaining = computed(() => selected_summary.value.total - selected_summary.value.submitted);
+const metrics_summary = computed(() => [{ label: '统计人数', value: selected_summary.value.total, unit: ' 人' }]);
+const data_summary = computed<ChartData>(() => {
+  const pending = selected_summary.value.remainingLabel ?? '暂无提交';
+  return {
+    categories: ['已填报', pending],
+    series: [{ name: '人数', unit: ' 人', decimals: 0, values: [selected_summary.value.submitted, remaining.value] }],
+    center: { value: selected_summary.value.center, label: '填报覆盖率' },
+    categoryColors: { 已填报: '#0052d9', [pending]: '#e4e7ed' },
+  };
+});
+function choose(scenario: typeof scenarios[number]) {
+  selected_summary.value = scenario;
+  actionCount.value = 0;
+}
 </script>
 
 <template>
@@ -511,7 +642,7 @@ function showAction(kind: 'open' | 'download', id: string) {
         <view v-if="saved" class="profile-form__result" aria-live="polite">
           <text class="profile-form__result-title">已保存的基本资料</text>
           <text v-for="field in shortFields_form" :key="field.key">{{ field.label }}：{{ profile_form[field.key] || '未填写'
-            }}</text>
+          }}</text>
           <text>熟悉专业及特长：{{ profile_form.specialties || '未填写' }}</text>
         </view>
         <c-popup :visible="editing" placement="bottom" :prevent-scroll-through="false" @visible-change="closeEditor">
@@ -595,9 +726,205 @@ function showAction(kind: 'open' | 'download', id: string) {
           feedbackText }}</text>
       </view>
     </view>
+    <!-- 卡片示例 -->
+    <view class="pilot v-padding-m">
+      <p class="p-view">卡片示例:</p>
+      <view class="example-page">
+        <c-business-card>
+          <template #header>
+            <view class="card-stack">
+              <view class="card-row">
+                <text class="card-title">{{ report.date }}</text>
+                <view class="card-row row-end">
+                  <c-tag theme="success" variant="light" size="small" shape="round">
+                    {{ report.status }}
+                  </c-tag>
+                  <c-tag v-if="report.shared" theme="primary" variant="light" size="small" shape="round">
+                    分享中
+                  </c-tag>
+                </view>
+              </view>
+              <text class="meta">{{ report.role }}</text>
+              <view v-if="report.regions.length" class="card-row">
+                <c-tag v-for="region in report.regions" :key="region" size="small" shape="round"
+                  variant="light-outline">
+                  {{ region }}
+                </c-tag>
+              </view>
+            </view>
+          </template>
+
+          <template #default>
+            <c-textarea v-if="editing_card" v-model:value="draft_card" label="日报内容" :maxlength="-1" :autosize="true" />
+            <text v-else class="report-content">{{ report.content }}</text>
+          </template>
+
+          <template #footer>
+            <view class="card-row location-row">
+              <view class="location meta">
+                <c-icon name="location" size="14px" custom-style="flex-shrink:0" />
+                <text class="location__text">{{ report.location }}</text>
+              </view>
+              <view v-if="editing_card" class="actions">
+                <c-button size="extra-small" shape="round" @click="editing_card = false">取消</c-button>
+                <c-button size="extra-small" shape="round" theme="light" :disabled="!draft_card.trim()" @click="saveReport">
+                  保存
+                </c-button>
+              </view>
+              <view v-else class="actions">
+                <c-button size="extra-small" shape="round" theme="default" @click="openShareDialog">
+                  分享
+                </c-button>
+                <c-button size="extra-small" shape="round" theme="light" @click="editReport">
+                  修改
+                </c-button>
+              </view>
+            </view>
+          </template>
+        </c-business-card>
+
+        <view class="share-dialog">
+          <c-dialog :visible="shareDialogVisible" :close-btn="true" :close-on-overlay-click="true"
+            :cancel-btn="cancelButton" :confirm-btn="confirmButton" @close="shareDialogVisible = false"
+            @confirm="confirmSharing">
+            <template #title>
+              <text class="share-dialog__title">日报分享</text>
+            </template>
+            <template #content>
+              <text class="share-dialog__message">
+                {{ nextShared ? '是否开启这份日报的分享？' : '这份日报正在分享中，是否停止分享？' }}
+              </text>
+            </template>
+          </c-dialog>
+        </view>
+      </view>
+      <view class="example-page">
+        <c-business-card>
+          <template #header>
+            <view class="card-row">
+              <c-tag theme="danger" variant="light" size="small" shape="round">
+                {{ task_card.priority }}
+              </c-tag>
+              <c-tag variant="light" size="small" shape="round">{{ task_card.release }}</c-tag>
+              <view class="row-end">
+                <c-tag :theme="pending.length ? 'warning' : 'primary'" variant="light" size="small" shape="round">
+                  {{ status }}
+                </c-tag>
+              </view>
+            </view>
+          </template>
+
+          <template #default>
+            <view class="card-stack">
+              <text class="card-title">{{ task_card.title }}</text>
+              <view class="card-row meta">
+                <c-icon name="home" size="14px" />
+                <text>发布机构：{{ task_card.organization }}</text>
+              </view>
+              <view class="card-row meta">
+                <c-icon name="user" size="14px" />
+                <text>管理者：{{ task_card.manager }}</text>
+                <c-icon name="calendar" size="14px" />
+                <text>{{ task_card.deadline }}</text>
+              </view>
+            </view>
+          </template>
+
+          <template #footer>
+            <view class="card-stack">
+              <view class="card-row progress-label">
+                <c-icon name="usergroup" size="14px" />
+                <text>{{ memberNames }}</text>
+                <text class="row-end">{{ completed }} / {{ members.length }} 人已完成</text>
+              </view>
+              <c-progress :percentage="percent" :label="false" :stroke-width="4" color="#1677ff"
+                track-color="#eaf0f8" />
+              <view v-if="pending.length" class="card-row">
+                <c-tag theme="warning" variant="light" size="small" shape="round">
+                  {{ pending.length }} 份成果待验收
+                </c-tag>
+                <view class="row-end">
+                  <c-button size="extra-small" shape="round" theme="light" @click="reviewing = !reviewing">
+                    <view class="review-action">
+                      <text>{{ reviewing ? '收起' : '去验收' }}</text>
+                      <c-icon :name="reviewing ? 'chevron-up' : 'chevron-right'" size="14px" />
+                    </view>
+                  </c-button>
+                </view>
+              </view>
+              <template v-if="reviewing">
+                <view v-for="person in pending" :key="person.name" class="card-row review-row">
+                  <text>{{ person.name }}的成果</text>
+                  <view class="row-end">
+                    <c-button size="extra-small" variant="text" theme="primary" @click="accept(person.name)">
+                      通过
+                    </c-button>
+                  </view>
+                </view>
+              </template>
+            </view>
+          </template>
+        </c-business-card>
+      </view>
+    </view>
+    <!-- echarts图表 -->
+    <view class="pilot v-padding-m">
+      <p class="p-view">echarts图表:</p>
+      <view class="chart-example">
+        <view class="chart-example__field">
+          <text>数据状态</text>
+          <c-button variant="text" aria-label="数据状态"
+            custom-style="margin:0;padding:0;height:auto;min-height:34px;color:#162032" @click="pickerVisible = true">
+            <view class="chart-example__select">
+              <text>{{ states[stateIndex] }}</text>
+              <c-icon name="chevron-down" size="16px" />
+            </view>
+          </c-button>
+        </view>
+        <view class="chart-example__picker">
+          <c-picker v-model:visible="pickerVisible" :value="pickerValue" title="数据状态" cancel-btn="取消" confirm-btn="确认"
+            :item-height="38" :visible-item-count="5" custom-style="padding-top:12px;overflow:hidden"
+            t-class-confirm="chart-state-picker-confirm"
+            :popup-props="{ overlayProps: { backgroundColor: 'rgba(13, 27, 52, 0.42)' } }" @confirm="confirmState">
+            <template #header>
+              <view class="chart-example__picker-handle" aria-hidden="true" />
+            </template>
+            <c-picker-item :options="stateOptions" />
+          </c-picker>
+        </view>
+        <c-chart title="折线图" description="比较多个系列随时间的变化" kind="line" :data="data" :loading="stateIndex === 1"
+          :error="stateIndex === 3 ? '数据加载失败，请重试' : ''" @select="selectPoint" />
+        <text class="chart-example__feedback" role="status">
+          {{ selection || '点击数据点可获取对应数据；以下均为合成示例。' }}
+        </text>
+      </view>
+      <view class="chart-example">
+        <view class="chart-example__buttons">
+          <c-button v-for="scenario in scenarios" :key="scenario.label" size="small"
+            :theme="selected_summary.label === scenario.label ? 'primary' : 'default'"
+            :variant="selected_summary.label === scenario.label ? 'base' : 'outline'" custom-style="margin:0"
+            @click="choose(scenario)">
+            {{ scenario.label }}
+          </c-button>
+        </view>
+        <c-summary-chart title="填报覆盖情况" description="按人员去重" kind="donut" note="暂无提交不等于缺报" :data="data_summary"
+          :metrics="metrics_summary">
+          <template #actions>
+            <c-button theme="primary" variant="text" size="small" :disabled="remaining === 0" @click="actionCount++">
+              查看未提交人员
+            </c-button>
+          </template>
+        </c-summary-chart>
+        <text v-if="actionCount" class="chart-example__feedback" role="status">
+          查看未提交人员 {{ actionCount }} 次
+        </text>
+      </view>
+    </view>
     <view class="pilot v-padding-m">
       <p class="p-view"></p>
-
+    </view>
+    <view class="pilot v-padding-m">
+      <p class="p-view"></p>
     </view>
   </MobileShell>
 </template>
@@ -1203,6 +1530,235 @@ function showAction(kind: 'open' | 'download', id: string) {
   color: var(--td-text-color-secondary, #4e5969);
   font-size: 12px;
   line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+// 卡片示例
+.example-page {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--cj-business-example-min-height, calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px)));
+  padding: 16px;
+  background: #f2f6fc;
+  overflow-wrap: anywhere;
+  --td-tag-small-font: 12px / 18px var(--td-font-family, sans-serif);
+  --td-tag-small-padding: 0 7px;
+  --td-button-extra-small-font: 500 13px / 18px var(--td-font-family, sans-serif);
+  --td-button-extra-small-height: 28px;
+}
+
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.share-dialog {
+  --td-dialog-width: min(360px, calc(100vw - 40px));
+  --td-dialog-border-radius: 18px;
+  --td-dialog-close-color: #8b9bb1;
+  --td-spacer: 12px;
+  --td-spacer-3: 20px;
+  --td-button-border-radius: 10px;
+  --td-button-medium-height: 44px;
+  --td-button-medium-font: 500 15px / 22px sans-serif;
+  --td-button-primary-bg-color: #1677ff;
+  --td-button-primary-border-color: #1677ff;
+  --td-button-default-outline-color: #4e5e76;
+  --td-button-default-outline-border-color: #d6e4f7;
+}
+
+.share-dialog__title {
+  display: block;
+  padding-right: 28px;
+  color: #162032;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.share-dialog__message {
+  display: block;
+  margin-top: 12px;
+  color: #4e5e76;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.row-end {
+  margin-left: auto;
+}
+
+.card-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-title {
+  font-size: 16px;
+  line-height: 23px;
+  font-weight: 600;
+  color: var(--td-text-color-primary, #162032);
+}
+
+.meta {
+  color: var(--td-text-color-placeholder, #8190a7);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.report-content {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: pre-line;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.location {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.location__text {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.location-row,
+.location-row .actions {
+  flex-wrap: nowrap;
+}
+
+.location-row .actions {
+  flex-shrink: 0;
+}
+
+.review-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.progress-label,
+.review-row {
+  color: var(--td-text-color-secondary, #536680);
+  font-size: 13px;
+  line-height: 19px;
+}
+
+// echarts图表
+.chart-example {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--cj-business-example-min-height, calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px)));
+  padding: 16px;
+  background: #f2f6fc;
+}
+
+.chart-example__field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--td-bg-color-container, #fff);
+  font-size: 14px;
+}
+
+.chart-example__select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+  border: 1px solid var(--td-component-stroke, #e5e6eb);
+  border-radius: 6px;
+}
+
+.chart-example__feedback {
+  display: block;
+  margin-top: 12px;
+  color: var(--td-text-color-secondary, #4e5969);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.chart-example__picker {
+  --td-popup-border-radius: 20px;
+  --td-picker-bg-color: #fff;
+  --td-picker-border-radius: 20px;
+  --td-picker-toolbar-height: 58px;
+  --td-picker-title-font: 600 16px / 24px var(--td-font-family, system-ui, sans-serif);
+  --td-picker-title-color: #162032;
+  --td-picker-button-font: 500 14px / 20px var(--td-font-family, system-ui, sans-serif);
+  --td-picker-cancel-color: #4e5e76;
+  --td-picker-confirm-color: #1677ff;
+  --td-picker-item-font-size: 14px;
+  --td-picker-item-color: #8a99ae;
+  --td-picker-item-active-color: #162032;
+  --td-picker-indicator-bg-color: #f1f5fb;
+  --td-picker-indicator-border-radius: 10px;
+  --td-picker-transparent-color: rgba(255, 255, 255, 0);
+}
+
+.chart-example__picker-handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 36px;
+  height: 4px;
+  margin-left: -18px;
+  border-radius: 999px;
+  background: #d6e2f0;
+}
+
+:global(.t-picker__confirm.chart-state-picker-confirm) {
+  font-weight: 600 !important;
+}
+
+.chart-example {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--cj-business-example-min-height, calc(100vh - var(--window-top, 0px) - var(--window-bottom, 0px)));
+  padding: 16px;
+  background: #f2f6fc;
+}
+
+.chart-example__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.chart-example__feedback {
+  display: block;
+  margin-top: 12px;
+  color: var(--td-text-color-secondary, #4e5969);
+  font-size: 14px;
+  line-height: 20px;
   overflow-wrap: anywhere;
 }
 </style>

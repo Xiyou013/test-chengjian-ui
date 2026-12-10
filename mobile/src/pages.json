@@ -11,6 +11,7 @@
     { "path": "pages/components/toast", "style": { "navigationBarTitleText": "反馈" } },
     { "path": "pages/components/chat", "style": { "navigationBarTitleText": "智能对话" } },
     { "path": "pages/components/business", "style": { "navigationBarTitleText": "业务组件" } },
+    { "path": "pages/components/organizational", "style": { "navigationBarTitleText": "组织架构" } },
     { "path": "pages/components/dialog", "style": { "navigationBarTitleText": "消息提示" } },
     { "path": "pages/components/sidebar", "style": { "navigationBarTitleText": "侧边栏", "navigationStyle": "default" } },
     { "path": "pages/components/guide", "style": { "navigationBarTitleText": "引导", "navigationStyle": "default" } },

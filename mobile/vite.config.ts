@@ -1,7 +1,16 @@
 import { lstatSync, mkdirSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath, type Plugin } from 'vite'
 import uni from '@dcloudio/vite-plugin-uni'
+
+const watchMobileLockfile: Plugin = {
+  name: 'watch-mobile-lockfile',
+  apply: 'serve',
+  configResolved(config) {
+    // npm 升级组件包时沿用 Vite 的配置重启流程，刷新预构建缓存。
+    config.configFileDependencies.push(normalizePath(resolve(__dirname, 'package-lock.json')))
+  },
+}
 
 function weixinPackageDirectory() {
   const packages = resolve(__dirname, 'node_modules/@chengjian')
@@ -41,7 +50,7 @@ export default defineConfig(async () => {
   }
 
   return {
-    plugins: [...plugins, uni()],
+    plugins: [...plugins, uni(), watchMobileLockfile],
     resolve: { preserveSymlinks: weixin },
     server: { port: 5174 },
   }
