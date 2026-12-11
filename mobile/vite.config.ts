@@ -36,17 +36,20 @@ function weixinPackageDirectory() {
 }
 
 export default defineConfig(async () => {
+  const { foundationUniapp } = await import('@chengjian/foundation-uniapp/vite')
   const plugins = []
-  const weixin = process.env.UNI_PLATFORM === 'mp-weixin'
+  const platform = process.env.UNI_PLATFORM
+  const weixin = platform === 'mp-weixin'
 
   if (weixin) {
     const directory = weixinPackageDirectory()
-    const { foundationUniapp } = await import('@chengjian/foundation-uniapp/vite')
     const { foundationUniappChat } = await import('@chengjian/foundation-uniapp-chat/vite')
     plugins.push(
       foundationUniapp({ sourceRoot: join(directory, 'foundation-uniapp') }),
       foundationUniappChat({ sourceRoot: join(directory, 'foundation-uniapp-chat') }),
     )
+  } else if (platform === 'h5') {
+    plugins.push(foundationUniapp())
   }
 
   return {

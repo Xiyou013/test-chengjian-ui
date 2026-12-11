@@ -10,6 +10,7 @@ const sectionEntries = [
   { id: 'chat', example: '对话消息' },
   { id: 'business', example: '业务示例' },
   { id: 'organizational', example: '组织架构' },
+  { id: 'richText', example: '文档富文本' },
   { id: 'dialog', example: '确认弹窗' },
 ] as const
 
